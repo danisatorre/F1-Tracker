@@ -933,6 +933,8 @@ function updateTrackStatus(messages) {
             activeSC = null;
             activeVSC = null;
             activeGreen = false;
+            // A red flag means a new session segment is active (e.g. Q2/Q3 after Q1 chequered)
+            activeChequered = false;
             continue;
         }
 
@@ -956,7 +958,9 @@ function updateTrackStatus(messages) {
 
             activeYellow.clear();
 
-            // No desactivar CHEQUERED: indica que la sesión ha terminado
+            // Reset chequered: a green/track-clear after chequered means a new session
+            // segment has started (e.g. Q2 or Q3 restarting after Q1 ended)
+            activeChequered = false;
             activeGreen = true;
 
             continue;
@@ -1011,6 +1015,8 @@ function updateTrackStatus(messages) {
             });
 
             activeGreen = false;
+            // A yellow flag after chequered means a new session segment is active (e.g. Q2/Q3)
+            activeChequered = false;
 
             continue;
         }
