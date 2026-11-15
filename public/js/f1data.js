@@ -475,13 +475,15 @@ async function checkStatus() {
 
 // Calcular diferencia de posiciones respecto a la salida
 function claculateDifPos(position, gridPosition) {
-    const diferencia = Math.abs(gridPosition - position);
+    const pos = parseInt(position, 10);
+    const grid = parseInt(gridPosition, 10);
+    const diferencia = Math.abs(grid - pos);
 
     let tipoDiferencia = "";
 
-    if (gridPosition > position) {
+    if (grid > pos) {
         tipoDiferencia = "positive";
-    } else if (gridPosition < position) {
+    } else if (grid < pos) {
         tipoDiferencia = "negative";
     } else {
         tipoDiferencia = "equal";
