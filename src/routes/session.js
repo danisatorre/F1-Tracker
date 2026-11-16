@@ -61,12 +61,14 @@ function createSessionRouter(f1Client) {
 
     /**
      * GET /api/race-control (also accessible via /api/flags)
-     * Retrieves official FIA race control messages, flags, safety car deployments, and track warnings.
+     * Retrieves official FIA race control messages, flags, safety car deployments, and track warnings,
+     * together with the current global track status (TrackStatus channel).
      */
     const getRaceControlHandler = (req, res) => {
         try {
             const messages = f1Client.getRaceControlMessages() || [];
-            res.status(200).json({ RaceControl: messages });
+            const trackStatus = f1Client.getTrackStatus() || {};
+            res.status(200).json({ RaceControl: messages, TrackStatus: trackStatus });
         } catch (error) {
             console.error('[API Error] Failed to retrieve race control messages:', error);
             res.status(500).json({ error: 'Internal server error while querying RaceControlMessages.' });

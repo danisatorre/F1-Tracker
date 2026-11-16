@@ -20,12 +20,40 @@ const leaderboardQueue = [];
 // Cola de los datos que llegan del panel de control de la FIA (banderas, safety car...)
 const raceControlQueue = [];
 
+/** Maximum time in milliseconds an API request may take before it is aborted. */
+const FETCH_TIMEOUT_MS = 4000;
+/** TrackStatus code F1 reports while the whole track is clear (no flag or neutralisation active). */
+const TRACK_STATUS_ALL_CLEAR = '1';
+/** Time in milliseconds a new yellow is kept even if the F1 track status has not caught up with it. */
+const TRACK_STATUS_GRACE_MS = 15000;
+/**
+ * Fallback while the F1 track status is unknown: age in milliseconds after which a yellow flag that
+ * never got its CLEAR message is dropped. Real flags have stayed out for over 6 minutes on the grid.
+ */
+const YELLOW_FLAG_MAX_AGE_MS = 10 * 60 * 1000;
+/** Race-control messages seen during the current session; the API only serves the latest ones. */
+const raceControlHistory = new Map();
+/** Session path the stored race-control history belongs to. */
+let raceControlHistorySession = '';
+
+/**
+ * Fetches a URL and aborts the request if it has not finished within FETCH_TIMEOUT_MS.
+ * @param {string} url - URL to request.
+ * @returns {Promise<Response>} The fetch response.
+ */
+function fetchWithTimeout(url) {
+    const controller = new AbortController();
+    // The timer is left running on purpose: it also has to cover reading the response body
+    setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    return fetch(url, { signal: controller.signal });
+}
+
 // Obtener los datos y imprimirlos en pantalla
 async function fetchF1Data() {
     // console.log('function fetchF1Data f1data.js');
     // return false;
     try {
-        const response = await fetch(`${API_URL}/leaderboard`);
+        const response = await fetchWithTimeout(`${API_URL}/leaderboard`);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
         const data = await response.json();
@@ -55,9 +83,9 @@ function drainDelayQueues() {
     // Mostrar el último elemento que llega del panel de control de la FIA
     let latestRaceControl = null;
     while (raceControlQueue.length > 0 && raceControlQueue[0].readyAt <= now) {
-        latestRaceControl = raceControlQueue.shift().data;
+        latestRaceControl = raceControlQueue.shift();
     }
-    if (latestRaceControl) updateTrackStatus(latestRaceControl);
+    if (latestRaceControl) updateTrackStatus(latestRaceControl.data, latestRaceControl.trackStatus);
 }
 
 // Gestionar el retraso que introduce el cliente
@@ -97,6 +125,9 @@ function renderLeaderboard(data) {
     let compound = '';
     let tyreLaps = '';
 
+    // Without session info nothing can be rendered, and reading it below would throw
+    if (!data || !data.Session) return;
+
     if (data && data.Session && data.Session.Path) {
         currentSessionPath = data.Session.Path;
     }
@@ -118,7 +149,7 @@ function renderLeaderboard(data) {
     }
 
     // Añadir el nombre de la sesión
-    sessionName.innerHTML = `${data.Session.Meeting.OfficialName}`;
+    sessionName.textContent = data.Session.Meeting?.OfficialName || '';
 
     if (typeSession === 'Race' || typeSession === 'Sprint') {
 
@@ -166,6 +197,15 @@ function renderLeaderboard(data) {
     let valueGap = document.getElementById('switchGapBtn').value;
     // console.log(valueGap);
 
+    // Helper to extract sanitized string value from gap property
+    const parseGap = (val) => {
+        if (val === undefined || val === null) return '';
+        const v = typeof val === 'object' && val.Value !== undefined ? val.Value : val;
+        if (typeof v === 'string') return v.trim();
+        if (typeof v === 'number') return String(v);
+        return '';
+    };
+
     // data.Leaderboard contiene los dorsales ordenados por posición
     data.Leaderboard.forEach((racingNumber) => {
         const driver = data.Lines[racingNumber];
@@ -189,21 +229,13 @@ function renderLeaderboard(data) {
         compound = currentStint?.Compound || 'N/A';
         tyreLaps = currentStint ? `(${currentStint.TotalLaps || 0} v)` : '';
         if (typeSession === 'Race' || typeSession === 'Sprint') {
+            // An empty Value must end as '-': falling back to the raw object printed "[object Object]"
             if (valueGap === 'leader') {
-                gap = driver.GapToLeader?.Value || driver.GapToLeader || '-';
+                gap = parseGap(driver.GapToLeader) || '-';
             } else if (valueGap === 'interval') {
-                gap = driver.IntervalToPositionAhead?.Value || driver.IntervalToPositionAhead || '-';
+                gap = parseGap(driver.IntervalToPositionAhead) || '-';
             }
         } else if (typeSession === 'Qualifying' || typeSession === 'Practice') {
-            // Helper to extract sanitized string value from gap property
-            const parseGap = (val) => {
-                if (val === undefined || val === null) return '';
-                const v = typeof val === 'object' && val.Value !== undefined ? val.Value : val;
-                if (typeof v === 'string') return v.trim();
-                if (typeof v === 'number') return String(v);
-                return '';
-            };
-
             if (String(driver.Position) === '1') {
                 gap = 'Líder';
             } else {
@@ -458,7 +490,7 @@ async function checkStatus() {
     // return false;
     const statusBadge = document.getElementById('connection-status');
     try {
-        const res = await fetch(`${API_URL}/status`);
+        const res = await fetchWithTimeout(`${API_URL}/status`);
         const status = await res.json();
         if (status.isConnected) {
             statusBadge.textContent = 'EN VIVO';
@@ -506,17 +538,18 @@ function includeImgHeader() {
 // Consultar los mensajes de dirección de carrera
 async function fetchRaceControl() {
     try {
-        const response = await fetch(`${API_URL}/race-control`);
+        const response = await fetchWithTimeout(`${API_URL}/race-control`);
         if (!response.ok) return;
 
         const data = await response.json();
         const messages = data.RaceControl || [];
+        const trackStatus = data.TrackStatus || {};
 
         // Poner en cola los datos de control de carrera según el retraso
         if (broadcastDelayMs > 0) {
-            raceControlQueue.push({ data: messages, readyAt: Date.now() + broadcastDelayMs });
+            raceControlQueue.push({ data: messages, trackStatus, readyAt: Date.now() + broadcastDelayMs });
         } else {
-            updateTrackStatus(messages);
+            updateTrackStatus(messages, trackStatus);
         }
     } catch (error) {
         console.error('Error al obtener mensajes de Race Control:', error);
@@ -558,7 +591,7 @@ function formatAudioTime(seconds) {
 // Coger las radios de la API
 async function fetchTeamRadio() {
     try {
-        const response = await fetch(`${API_URL}/radio`);
+        const response = await fetchWithTimeout(`${API_URL}/radio`);
         if (!response.ok) return;
 
         const data = await response.json();
@@ -682,15 +715,6 @@ async function toggleRadioPlayback(path) {
         return;
     }
 
-    // Si hay otro audio sonando, pausamos y restablecemos su botón y barra
-    if (activeAudio) {
-        activeAudio.pause();
-        if (activeRadioPath) {
-            resetRadioProgress(activeRadioPath);
-            updateRadioUI(activeRadioPath, false);
-        }
-    }
-
     // Si todavía no disponemos de currentSessionPath, consultamos la sesión
     if (!currentSessionPath) {
         try {
@@ -706,42 +730,60 @@ async function toggleRadioPlayback(path) {
         }
     }
 
+    // Si hay otro audio sonando, pausamos y restablecemos su botón y barra
+    // Runs after the await above: a click made while it was pending may have started another audio
+    if (activeAudio) {
+        activeAudio.pause();
+        if (activeRadioPath) {
+            resetRadioProgress(activeRadioPath);
+            updateRadioUI(activeRadioPath, false);
+        }
+    }
+
     activeRadioPath = path;
     const sessionDir = currentSessionPath ? (currentSessionPath.endsWith('/') ? currentSessionPath : `${currentSessionPath}/`) : '';
     const fullAudioUrl = path.startsWith('http') ? path : `${F1_STATIC_BASE_URL}${sessionDir}${path}`;
     // console.log('Radio URL:', fullAudioUrl);
-    activeAudio = new Audio(fullAudioUrl);
+    const audio = new Audio(fullAudioUrl);
+    activeAudio = audio;
 
-    activeAudio.onloadedmetadata = () => {
-        updateRadioProgress(path, activeAudio.currentTime, activeAudio.duration);
-    };
-
-    activeAudio.ontimeupdate = () => {
-        updateRadioProgress(path, activeAudio.currentTime, activeAudio.duration);
-    };
-
-    activeAudio.onplay = () => updateRadioUI(path, true);
-    activeAudio.onpause = () => updateRadioUI(path, false);
-    activeAudio.onended = () => {
+    // Events of a replaced audio arrive late (e.g. its aborted play()) and must not touch the new one
+    const isCurrentAudio = () => activeAudio === audio;
+    const releaseAudio = () => {
         resetRadioProgress(path);
         updateRadioUI(path, false);
         activeAudio = null;
         activeRadioPath = null;
     };
-    activeAudio.onerror = (e) => {
+
+    audio.onloadedmetadata = () => {
+        if (isCurrentAudio()) updateRadioProgress(path, audio.currentTime, audio.duration);
+    };
+
+    audio.ontimeupdate = () => {
+        if (isCurrentAudio()) updateRadioProgress(path, audio.currentTime, audio.duration);
+    };
+
+    audio.onplay = () => {
+        if (isCurrentAudio()) updateRadioUI(path, true);
+    };
+    audio.onpause = () => {
+        if (isCurrentAudio()) updateRadioUI(path, false);
+    };
+    audio.onended = () => {
+        if (isCurrentAudio()) releaseAudio();
+    };
+    audio.onerror = (e) => {
+        if (!isCurrentAudio()) return;
         console.warn('[Radio] Error al cargar o reproducir audio:', e);
-        resetRadioProgress(path);
-        updateRadioUI(path, false);
-        activeAudio = null;
-        activeRadioPath = null;
+        releaseAudio();
     };
 
-    activeAudio.play().catch(err => {
+    audio.play().catch((err) => {
+        // Pausing a replaced audio rejects its pending play(): expected, there is nothing to report
+        if (!isCurrentAudio()) return;
         console.warn('[Radio] Autoplay bloqueado o fallo en reproducción:', err);
-        resetRadioProgress(path);
-        updateRadioUI(path, false);
-        activeAudio = null;
-        activeRadioPath = null;
+        releaseAudio();
     });
 }
 
@@ -812,21 +854,60 @@ function updateRadioUI(path, isPlaying) {
     }
 }
 
+/**
+ * Parses a race-control timestamp as UTC; the feed sends it without a timezone designator.
+ * @param {string} utc - Timestamp such as "2026-11-08T18:23:38".
+ * @returns {number} Epoch milliseconds, or NaN when it cannot be parsed.
+ */
+function parseRaceControlUtc(utc) {
+    if (!utc) return NaN;
+    const hasTimezone = /(Z|[+-]\d{2}:?\d{2})$/i.test(utc);
+    return Date.parse(hasTimezone ? utc : `${utc}Z`);
+}
+
+/**
+ * Adds the received race-control messages to the session history and returns the whole history.
+ * The API only serves the latest messages, so a state raised earlier would otherwise be forgotten.
+ * @param {Array<Object>} messages - Messages returned by the API.
+ * @returns {Array<Object>} Every message seen during the current session.
+ */
+function rememberRaceControlMessages(messages) {
+    // Messages of a previous session must not leak into the track status of the new one
+    if (raceControlHistorySession !== currentSessionPath) {
+        raceControlHistory.clear();
+        raceControlHistorySession = currentSessionPath;
+    }
+
+    messages.forEach((msg) => {
+        // The key also drops the duplicates the API can return after it reconnects to F1
+        raceControlHistory.set(`${msg.Utc}|${msg.Category}|${msg.Message}`, msg);
+    });
+
+    return Array.from(raceControlHistory.values());
+}
+
 // Estado actual de la pista
 
-function updateTrackStatus(messages) {
+/**
+ * Renders the track status banner and the latest FIA message from the race-control data.
+ * @param {Array<Object>} messages - Race-control messages returned by the API.
+ * @param {Object} [trackStatus] - Global F1 track status ({ Status, Message }); empty while unknown.
+ */
+function updateTrackStatus(messages, trackStatus) {
     const banner = document.getElementById('track-status-banner');
     const FIA_logo = OTHERS_IMG + 'fia_logo.png';
     const carImg = OTHERS_IMG + 'car.png';
     if (!banner) return;
 
     if (!messages || messages.length === 0) {
+        // The API returns an empty list when it resets its data for a new session
+        raceControlHistory.clear();
         banner.style.display = 'none';
         return;
     }
 
     // Ordenar cronológicamente los mensajes independientemente del orden del JSON
-    const sortedMessages = messages
+    const sortedMessages = rememberRaceControlMessages(messages)
         .map((msg, index) => ({ msg, index }))
         .sort((a, b) => {
             const dateA = Date.parse(a.msg.Utc || '');
@@ -901,8 +982,15 @@ function updateTrackStatus(messages) {
         // category = 'Other';
         // text = 'CAR 12 (ANT) TIME 2:03.833 DELETED - TRACK LIMITS AT TURN 7 LAP 40 21:09:33';
 
+        // Free text only counts on safety-car messages: steward notes (Category "Other") quote the same words
+        const isSafetyCarMsg = category === 'SAFETYCAR';
+        // Resolved before SC because "VIRTUAL SAFETY CAR DEPLOYED" also contains "SAFETY CAR DEPLOYED"
+        const isVSC = mode.includes('VIRTUAL') || (isSafetyCarMsg && text.includes('VIRTUAL SAFETY CAR'));
+        const isSC =
+            !isVSC && (mode.includes('SAFETY CAR') || (isSafetyCarMsg && text.includes('SAFETY CAR DEPLOYED')));
+
         // Safety Car (highest priority — stops the scan immediately)
-        if ((mode.includes('SAFETY CAR') && !mode.includes('VIRTUAL')) || text.includes('SAFETY CAR DEPLOYED')) {
+        if (isSC) {
             if (status === 'IN THIS LAP' || text.includes('IN THIS LAP')) {
                 activeSC = 'ending';
             } else {
@@ -916,7 +1004,7 @@ function updateTrackStatus(messages) {
         }
 
         // Virtual Safety Car
-        if (mode.includes('VIRTUAL') || text.includes('VIRTUAL SAFETY CAR')) {
+        if (isVSC) {
             if (status === 'ENDING' || text.includes('ENDING')) {
                 activeVSC = 'ending';
             } else {
@@ -996,11 +1084,8 @@ function updateTrackStatus(messages) {
         }
 
         // BANDERA AMARILLA / DOBLE AMARILLA
-        if (
-            flag === 'YELLOW' ||
-            flag === 'DOUBLE YELLOW' ||
-            text.includes('YELLOW')
-        ) {
+        // Only the Flag field counts: steward notes (Category "Other") mention YELLOW in their text too
+        if (flag === 'YELLOW' || flag === 'DOUBLE YELLOW') {
             const sectorMatch = text.match(/SECTOR\s+(\d+)/);
 
             const sector = scope === 'SECTOR'
@@ -1013,7 +1098,8 @@ function updateTrackStatus(messages) {
                 flag: flag === 'DOUBLE YELLOW' || text.includes('DOUBLE YELLOW')
                     ? 'DOUBLE YELLOW'
                     : 'YELLOW',
-                sector: sector === 'TRACK' ? null : sector
+                sector: sector === 'TRACK' ? null : sector,
+                raisedAt: parseRaceControlUtc(msg.Utc)
             });
 
             activeGreen = false;
@@ -1024,7 +1110,8 @@ function updateTrackStatus(messages) {
         }
 
         // CHEQUERED FLAG
-        if (flag === 'CHEQUERED' || text.includes('CHEQUERED')) {
+        // Only the Flag field counts, for the same reason as the yellow flag above
+        if (flag === 'CHEQUERED') {
             activeChequered = true;
             activeYellow.clear();
             activeGreen = false;
@@ -1033,6 +1120,28 @@ function updateTrackStatus(messages) {
         }
 
     } // END FOR
+
+    // F1 does not always send the sector CLEAR. Its own track status is the reference: once it reports
+    // the track clear, a yellow still open here is stale. Without that status, yellows expire by age.
+    const displayedNow = Date.now() - broadcastDelayMs;
+    const trackStatusCode = String(trackStatus?.Status ?? '');
+    const isTrackClear = trackStatusCode === TRACK_STATUS_ALL_CLEAR;
+    const isTrackStatusUnknown = trackStatusCode === '';
+    let yellowExpired = false;
+    for (const [key, value] of activeYellow.entries()) {
+        const age = displayedNow - value.raisedAt;
+        // A yellow just raised is kept: its track status update can arrive slightly after the message
+        const isRecent = age <= TRACK_STATUS_GRACE_MS;
+        const isStale = isTrackClear ? !isRecent : isTrackStatusUnknown && age > YELLOW_FLAG_MAX_AGE_MS;
+        if (isStale) {
+            activeYellow.delete(key);
+            yellowExpired = true;
+        }
+    }
+    // Same outcome as when a sector CLEAR removes the last yellow
+    if (yellowExpired && activeYellow.size === 0) {
+        activeGreen = true;
+    }
 
     // console.log('ESTADO FINAL:', {
     //     activeSC,
@@ -1251,21 +1360,36 @@ function renderWeather(data) {
 }
 
 
+/**
+ * Runs an async task in a loop, waiting for each run to finish before scheduling the next one.
+ * Unlike setInterval, slow responses can neither pile up nor be rendered out of order.
+ * @param {Function} task - Async function to run; the first run starts immediately.
+ * @param {number} intervalMs - Pause in milliseconds between the end of a run and the next one.
+ */
+function startPolling(task, intervalMs) {
+    const run = async () => {
+        try {
+            await task();
+        } catch (error) {
+            console.error('[Polling] Error inesperado en una tarea periódica:', error);
+        }
+        setTimeout(run, intervalMs);
+    };
+    run();
+}
+
 // 1. Ejecutar al cargar la página
 includeImgHeader();
-checkStatus();
-fetchF1Data();
-fetchRaceControl();
-fetchTeamRadio();
-// fetchWeather();
-showRadios();
 
 // 2. Mantener actualizado periódicamente (Polling)
-setInterval(fetchF1Data, 1000);
-setInterval(checkStatus, 5000);
-setInterval(fetchRaceControl, 2000);
-setInterval(fetchTeamRadio, 3000);
-// setInterval(fetchWeather, 5000);
+startPolling(fetchF1Data, 1000);
+startPolling(checkStatus, 5000);
+startPolling(fetchRaceControl, 2000);
+startPolling(fetchTeamRadio, 3000);
+// startPolling(fetchWeather, 5000);
 
 // 3. Vaciar la cola cada 250ms
 setInterval(drainDelayQueues, 250);
+
+// showRadios needs jQuery (loaded from a CDN): it runs last so a failed load cannot stop the polling
+showRadios();

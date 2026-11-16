@@ -25,8 +25,39 @@ const SUBSCRIBE_CHANNELS = [
     'WeatherData',
     'RaceControlMessages',
     'LapCount',
-    'TeamRadio'
+    'TeamRadio',
+    'TrackStatus'
 ];
+
+// Safety bound only: a whole session stays far below it, so its full race-control history is kept
+const MAX_RACE_CONTROL_MESSAGES = 1000;
+
+/**
+ * Appends to the stored race-control messages the incoming ones that are not stored yet.
+ * F1 re-sends the whole session list in the snapshot of every (re)connection, so skipping the
+ * known messages is what allows keeping one complete session history without duplicates.
+ * @param {Array<Object>} stored - Messages already kept for the current session.
+ * @param {Array<Object>} incoming - Messages received in a snapshot or a delta.
+ * @returns {Array<Object>} Stored messages followed by the new ones.
+ */
+function mergeRaceControlMessages(stored, incoming) {
+    const getKey = (msg) => `${msg.Utc}|${msg.Category}|${msg.Message}`;
+    const knownKeys = new Set(stored.map(getKey));
+    const merged = [...stored];
+
+    for (const msg of incoming) {
+        // Non-object entries would break the consumers that read message fields
+        if (!msg || typeof msg !== 'object') continue;
+
+        const key = getKey(msg);
+        if (knownKeys.has(key)) continue;
+
+        knownKeys.add(key);
+        merged.push(msg);
+    }
+
+    return merged.slice(-MAX_RACE_CONTROL_MESSAGES);
+}
 
 class F1LiveClient {
     constructor(broadcastCallback) {
@@ -44,6 +75,7 @@ class F1LiveClient {
         this.lapCount = {};
         this.raceControl = [];
         this.teamRadio = [];
+        this.trackStatus = {};
 
         this.watchdogTimer = null;
     }
@@ -235,6 +267,7 @@ class F1LiveClient {
         if (result.RaceControlMessages) this.routeData('RaceControlMessages', result.RaceControlMessages);
         if (result.LapCount) this.routeData('LapCount', result.LapCount);
         if (result.TeamRadio) this.routeData('TeamRadio', result.TeamRadio);
+        if (result.TrackStatus) this.routeData('TrackStatus', result.TrackStatus);
     }
 
     /**
@@ -295,7 +328,7 @@ class F1LiveClient {
             case 'RaceControlMessages':
                 if (data.Messages) {
                     const msgs = Array.isArray(data.Messages) ? data.Messages : Object.values(data.Messages);
-                    this.raceControl = [...this.raceControl, ...msgs].slice(-50);
+                    this.raceControl = mergeRaceControlMessages(this.raceControl, msgs);
                     this.broadcast({ type: 'RaceControlMessages', data: this.raceControl });
                 }
                 break;
@@ -305,6 +338,10 @@ class F1LiveClient {
                     this.teamRadio = [...this.teamRadio, ...caps].slice(-30);
                     this.broadcast({ type: 'TeamRadio', data: this.teamRadio });
                 }
+                break;
+            case 'TrackStatus':
+                deepMerge(this.trackStatus, data);
+                this.broadcast({ type: 'TrackStatus', data: this.trackStatus });
                 break;
         }
     }
@@ -342,6 +379,14 @@ class F1LiveClient {
         return this.teamRadio;
     }
 
+    /**
+     * Returns the global track status reported by F1 (TrackStatus channel).
+     * @returns {Object} Object with the Status code and its Message, or an empty object while unknown.
+     */
+    getTrackStatus() {
+        return this.trackStatus;
+    }
+
     getConnectionStatus() {
         return {
             isConnected: this.isConnected,
@@ -359,6 +404,7 @@ class F1LiveClient {
         this.lapCount = {};
         this.raceControl = [];
         this.teamRadio = [];
+        this.trackStatus = {};
         console.log('[F1Client] Session telemetry cache successfully cleared.');
     }
 }
