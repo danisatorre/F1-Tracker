@@ -5,7 +5,8 @@
     define('SITE_ROOT', $_SERVER['DOCUMENT_ROOT'] . PROJECT);
     
     //SITE_PATH
-    define('SITE_PATH', 'http://' . $_SERVER['HTTP_HOST'] . PROJECT);
+    //define('SITE_PATH', 'http://' . $_SERVER['HTTP_HOST'] . PROJECT);
+    define('SITE_PATH', '//' . $_SERVER['HTTP_HOST'] . '/F1-Tracker/');
     
     //PRODUCTION
     define('PRODUCTION', true);
