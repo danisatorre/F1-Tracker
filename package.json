@@ -4,9 +4,9 @@
   "description": "Host your own REST API to get F1 live data and standings during sessions directly from F1 SignalR Core.",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "nodemon src/server.js",
-    "format": "prettier --write \"src/**/*.js\"",
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "format": "prettier --write \"src/**/*.js\" app.js",
     "docs": "jsdoc -c jsdoc.json",
     "docs:serve": "npx --yes serve docs -p 4000"
   },
@@ -23,6 +23,7 @@
   "license": "Apache-2.0",
   "dependencies": {
     "cors": "^2.8.5",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "ws": "^8.18.0"
   },

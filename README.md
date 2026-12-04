@@ -113,6 +113,8 @@ npm start
 npm run dev
 ```
 
+`npm start` runs `app.js`, which starts the REST API (`src/server.js`, port `PORT`, default `3000`) and serves the web frontend (`views/` + `public/`) at `http://localhost:8080/` (port `WEB_PORT`). The website forwards its `/api` requests to the API. To publish the website under a subdirectory, set `BASE_PATH` (e.g. `BASE_PATH=/F1-Tracker npm start` → `http://localhost:8080/F1-Tracker/`).
+
 Upon initialization, the server will display its routing manifest and initiate F1 SignalR Core connection sequences:
 ```text
 [Server] Initialising F1LiveClient and connecting to F1 SignalR Core...

@@ -15,7 +15,7 @@ const { createDriversRouter } = require('./routes/drivers');
 const { createSessionRouter } = require('./routes/session');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.API_PORT || 3000;
 
 // Enable JSON body parsing and CORS for downstream client/dashboard access
 app.use(cors());

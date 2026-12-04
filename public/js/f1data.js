@@ -4,10 +4,8 @@
 
 // URL de la API
 // const API_URL = `http://${window.location.hostname}:3000/api`;
-const esLocal = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-const API_URL = esLocal
-  ? 'http://localhost:3000/api'   // localhost directo al backend
-  : '/F1-Tracker/api';            // apache directo al proxy
+// La API la sirve el mismo servidor Node que la web, así que se usa la misma ruta base
+const API_URL = SITE_PATH + 'api';
 // URL de los archivos estáticos de la F1
 const F1_STATIC_BASE_URL = 'https://livetiming.formula1.com/static/';
 // Estado del reproductor interactivo de radios
