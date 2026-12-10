@@ -216,6 +216,7 @@ function renderLeaderboard(data) {
         if (data.Lines[racingNumber].RacingNumber === '_kf') {
             return;
         }
+        const driverNumber = data.Lines[racingNumber].RacingNumber;
         if (!driver) return;
 
         // Obtener último neumático usado si existe el array de Stints
@@ -441,7 +442,7 @@ function renderLeaderboard(data) {
                     <td><strong>${driver.Position || '-'}${difHtml}</strong></td>
                     <td>
                     <span class="team-stripe" style="background-color: ${teamColor};"></span>
-                    <strong>${driver.Tla || driver.BroadcastName || ('#' + racingNumber)}</strong>
+                    <strong class="driver-name" id="${driverNumber}">${driver.Tla || driver.BroadcastName || ('#' + racingNumber)}</strong>
                     </td>
                     <td><img class='f1teamlogo' src='${teamLogo}'> ${driver.TeamName || '-'}</td>
                     <td>${gap}</td>
@@ -463,7 +464,7 @@ function renderLeaderboard(data) {
                     <td><strong>${driver.Position || '-'}</strong></td>
                     <td>
                     <span class="team-stripe" style="background-color: ${teamColor};"></span>
-                    <strong>${driver.Tla || driver.BroadcastName || ('#' + racingNumber)}</strong>
+                    <strong id="${driverNumber}">${driver.Tla || driver.BroadcastName || ('#' + racingNumber)}</strong>
                     </td>
                     <td><img class='f1teamlogo' src='${teamLogo}'> ${driver.TeamName || '-'}</td>
                     <td>${gap}</td>
@@ -1380,8 +1381,20 @@ function startPolling(task, intervalMs) {
     run();
 }
 
+function redirectDriver() {
+    document.addEventListener('click', function (event) {
+        const target = event.target;
+        if (target.classList.contains('driver-name')) {
+            const driverNumber = target.id;
+            // console.log(`Driver number clicked: ${driverNumber}`);
+            window.location.href = `${SITE_PATH}drivers#${driverNumber}`;
+        }
+    });
+}
+
 // 1. Ejecutar al cargar la página
 includeImgHeader();
+redirectDriver();
 
 // 2. Mantener actualizado periódicamente (Polling)
 startPolling(fetchF1Data, 1000);

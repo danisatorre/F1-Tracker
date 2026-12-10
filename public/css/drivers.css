@@ -1,0 +1,298 @@
+:root {
+    color-scheme: dark;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #101013;
+    color: #f5f5f7;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background: radial-gradient(ellipse at 50% -20%, rgba(225, 6, 0, 0.19), transparent 50%), #101013;
+}
+
+.drivers-page {
+    width: min(1200px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 32px 0 64px;
+}
+
+.drivers-header {
+    position: relative;
+    padding: 18px 0 40px;
+    border-bottom: 1px solid #2a2a30;
+}
+
+.drivers-home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #e8e8ec;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-decoration: none;
+}
+
+.drivers-home-link span {
+    color: #e10600;
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+.drivers-home-link:hover {
+    color: #ffffff;
+}
+
+.drivers-eyebrow {
+    margin: 58px 0 8px;
+    color: #e10600;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+}
+
+.drivers-header h1 {
+    margin: 0;
+    font-size: clamp(2.6rem, 7vw, 5.2rem);
+    font-weight: 900;
+    letter-spacing: -0.07em;
+    line-height: 0.98;
+}
+
+.drivers-intro {
+    margin: 16px 0 0;
+    color: #a4a4ad;
+    font-size: 1rem;
+}
+
+.drivers-section {
+    padding-top: 30px;
+}
+
+.drivers-section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.drivers-section-heading h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 750;
+}
+
+.drivers-status {
+    margin: 0;
+    color: #92929c;
+    font-size: 0.82rem;
+}
+
+.drivers-status--error {
+    color: #ff7772;
+}
+
+.drivers-status--success {
+    color: #aaaab2;
+}
+
+.drivers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
+}
+
+.driver-card {
+    position: relative;
+    display: flex;
+    min-height: 170px;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    padding: 21px 22px 18px;
+    border: 1px solid #2a2a30;
+    border-radius: 12px;
+    background: linear-gradient(140deg, #1d1d22 0%, #17171b 66%);
+    transition:
+        transform 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.driver-card::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--team-colour, #e10600);
+    content: '';
+}
+
+.driver-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--team-colour, #e10600) 65%, #2a2a30);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+
+.driver-card__identity {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 15px;
+}
+
+.driver-card__portrait {
+    position: relative;
+    display: grid;
+    width: 72px;
+    height: 72px;
+    flex: 0 0 72px;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    background: #28282f;
+}
+
+.driver-card__initials {
+    color: #d7d7de;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.driver-card__headshot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+.driver-card__headshot[hidden] {
+    display: none;
+}
+
+.driver-card__info {
+    min-width: 0;
+    flex: 1;
+}
+
+.driver-card__team {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow: hidden;
+    margin: 0 0 7px;
+    color: var(--team-colour, #e10600);
+    font-size: 0.73rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.driver-card__team-logo {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    object-fit: contain;
+}
+
+.driver-card__team-logo[hidden] {
+    display: none;
+}
+
+.driver-card__team-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.driver-card__name {
+    margin: 0;
+    font-size: clamp(1.05rem, 2vw, 1.28rem);
+    font-weight: 750;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.driver-card__acronym {
+    align-self: flex-start;
+    padding: 5px 7px;
+    border: 1px solid #34343b;
+    border-radius: 5px;
+    color: #bcbcc4;
+    font-size: 0.67rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+}
+
+.driver-card__details {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #2a2a30;
+}
+
+.driver-card__number-label {
+    color: #85858f;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.driver-card__number {
+    margin: 0;
+    color: #f5f5f7;
+    font-size: 1.15rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+    .drivers-page {
+        width: min(100% - 32px, 480px);
+        padding-top: 20px;
+    }
+
+    .drivers-header {
+        padding-bottom: 30px;
+    }
+
+    .drivers-eyebrow {
+        margin-top: 44px;
+    }
+
+    .drivers-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .driver-card {
+        padding: 18px 17px 15px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}

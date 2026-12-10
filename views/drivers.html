@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <base href="/" />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Pilotos | F1-Tracker</title>
+        <link rel="stylesheet" href="css/drivers.css" />
+        <script src="js/paths.js" defer></script>
+        <script src="js/drivers.js" defer></script>
+    </head>
+
+    <body>
+        <main class="drivers-page">
+            <header class="drivers-header">
+                <a class="drivers-home-link" href="./" aria-label="Volver al inicio de F1-Tracker">
+                    <span aria-hidden="true">&larr;</span> F1-TRACKER
+                </a>
+                <p class="drivers-eyebrow">TEMPORADA DE FÓRMULA 1</p>
+                <h1>Pilotos</h1>
+                <p class="drivers-intro">La parrilla actual, equipo por equipo.</p>
+            </header>
+
+            <section class="drivers-section" aria-labelledby="drivers-section-title">
+                <div class="drivers-section-heading">
+                    <h2 id="drivers-section-title">La parrilla</h2>
+                    <p
+                        id="drivers-status"
+                        class="drivers-status drivers-status--loading"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        Cargando pilotos...
+                    </p>
+                </div>
+                <div id="drivers-grid" class="drivers-grid" aria-live="polite"></div>
+            </section>
+        </main>
+    </body>
+</html>

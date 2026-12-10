@@ -46,6 +46,15 @@ function createWebRouter(basePath) {
         }
     });
 
+    router.get('/drivers', (req, res) => {
+        try {
+            sendView(res, 'drivers.html');
+        } catch (error) {
+            console.error('[Web] Could not load drivers.html:', error.message);
+            res.status(500).send('Error loading the page.');
+        }
+    });
+
     // Unknown web routes go back to the home page
     router.use((req, res) => {
         res.redirect(`${basePath}/`);

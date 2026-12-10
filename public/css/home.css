@@ -59,6 +59,28 @@ h1 {
     margin-top: 15px;
 }
 
+.drivers-link-container {
+    margin: 0;
+}
+
+.drivers-link {
+    display: inline-block;
+    padding: 9px 16px;
+    border: 1px solid #e10600;
+    border-radius: 6px;
+    background-color: #e10600;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.drivers-link:hover,
+.drivers-link:focus-visible {
+    background-color: #b80500;
+}
+
 .switchGapBtn,
 .optLeaderm .optInterval {
     background-color: #1a1a1e;
