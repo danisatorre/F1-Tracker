@@ -3,7 +3,7 @@
  * @description Loads the current Formula 1 driver directory and renders driver cards.
  */
 
-const DRIVERS_API_URL = 'http://localhost:3001/api/drivers';
+const DRIVERS_API_URL = `${SITE_PATH}api/drivers`;
 const TEAM_LOGOS = {
     Alpine: 'Alpine.png',
     Audi: 'Audi.png',
