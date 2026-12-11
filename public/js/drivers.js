@@ -53,7 +53,7 @@ function createDriverCard(driver) {
     const teamColour = /^[\da-f]{6}$/i.test(driver.TeamColour || '') ? `#${driver.TeamColour}` : '#e10600';
     const firstName = driver.FirstName || '';
     const lastName = driver.LastName || '';
-    const fullName = `${firstName} ${lastName}`.trim() || driver.FullName || driver.BroadcastName || 'Piloto';
+    const fullName = `${firstName} ${lastName}`.trim() || driver.FullName || driver.BroadcastName || 'Driver';
     const initials = `${firstName.charAt(0)}${lastName.charAt(0)}` || driver.Tla || '?';
     const teamLogoFile = Object.prototype.hasOwnProperty.call(TEAM_LOGOS, driver.TeamName)
         ? TEAM_LOGOS[driver.TeamName]
@@ -68,7 +68,7 @@ function createDriverCard(driver) {
 
     return `
         <article id="${driver.RacingNumber}" class="driver-card" style="--team-colour: ${teamColour}" aria-label="${escapeHtml(
-            `${fullName}, ${driver.TeamName || 'equipo desconocido'}`
+            `${fullName}, ${driver.TeamName || 'unknown team'}`
         )}">
             <div class="driver-card__identity">
                 <div class="driver-card__portrait" aria-hidden="true">
@@ -79,7 +79,7 @@ function createDriverCard(driver) {
                     <p class="driver-card__team">
                         ${teamLogo}
                         <span class="driver-card__team-name">${escapeHtml(
-                            driver.TeamName || 'Equipo no disponible'
+                            driver.TeamName || 'Team unavailable'
                         )}</span>
                     </p>
                     <h2 class="driver-card__name">${escapeHtml(fullName)}</h2>
@@ -87,7 +87,7 @@ function createDriverCard(driver) {
                 <span class="driver-card__acronym">${escapeHtml(driver.Tla || '---')}</span>
             </div>
             <div class="driver-card__details">
-                <span class="driver-card__number-label">Número</span>
+                <span class="driver-card__number-label">Number</span>
                 <p class="driver-card__number">${escapeHtml(driver.RacingNumber || '—')}</p>
             </div>
         </article>`;
@@ -181,17 +181,17 @@ async function loadDrivers() {
         const drivers = Object.values(directory.Drivers || {}).filter((driver) => driver && driver.RacingNumber);
 
         if (drivers.length === 0) {
-            setDriversStatus('No hay pilotos disponibles en este momento.', 'empty');
+            setDriversStatus('No drivers available at the moment.', 'empty');
             return;
         }
 
         drivers.sort(compareDrivers);
         driversGrid.innerHTML = drivers.map(createDriverCard).join('');
         attachImageHandlers();
-        setDriversStatus(`${drivers.length} pilotos`, 'success');
+        setDriversStatus(`${drivers.length} drivers`, 'success');
     } catch (error) {
         console.error('No se pudo cargar la lista de pilotos:', error);
-        setDriversStatus('No se pudo cargar la lista de pilotos. Comprueba que la API esté disponible.', 'error');
+        setDriversStatus('Could not load the driver list. Check that the API is available.', 'error');
     }
 }
 

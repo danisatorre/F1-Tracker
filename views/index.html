@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 
 <head>
     <base href="/">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>F1-Tracker</title>
-    <link rel="icon" type="image/png" href="view/images/favicon.png">
+    <link rel="icon" type="image/png" href="images/favicon.png">
     <!-- jQuery -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <!-- jQuery Modal -->
@@ -22,30 +22,30 @@
         <p>
             <span class="imgHeader" id="imgHeader"></span><br>
             <a class="titleLeaderboard">F1 Live Leaderboard</a>
-            <span id="connection-status" class="status-badge">Conectando...</span>
+            <span id="connection-status" class="status-badge">Connecting...</span>
         <h2 class="sessionName" id="sessionName"></h2>
         </p>
     </h1>
     <div class="upTable" id="upTableHtml">
         <div class="lapsHtml" id="lapsHtml"></div>
         <div class="drivers-link-container">
-            <a class="drivers-link" href="/drivers">Ver pilotos</a>
+            <a class="drivers-link" href="/drivers">View drivers</a>
         </div>
         <div class="selOpts" id="selOpts">
             <div class="selOptGap" id="selOptGap">
                 <select class="switchGapBtn" name="switchGapBtn" id="switchGapBtn">
-                    <optgroup label="Diferencia">
-                        <option value="leader" class="optLeader">Diferencia con el líder</option>
-                        <option value="interval" class="optInterval">Diferencia con el siguiente</option>
+                    <optgroup label="Gap">
+                        <option value="leader" class="optLeader">Gap to leader</option>
+                        <option value="interval" class="optInterval">Interval to car ahead</option>
                     </optgroup>
                 </select>
             </div>
             <div class="selOptDelay" id="selOptDelay">
-                <label class="delay-label" for="broadcast-delay-input">Retraso retransmisión</label>
+                <label class="delay-label" for="broadcast-delay-input">Broadcast delay</label>
                 <input type="number" id="broadcast-delay-input" class="delay-input" min="0" max="120" step="1" value="0"
-                    placeholder="seg" />
-                <button id="broadcast-delay-apply" class="delay-btn" onclick="applyBroadcastDelay()">Aplicar</button>
-                <span id="broadcast-delay-badge" class="delay-badge">⏱ En directo</span>
+                    placeholder="sec" />
+                <button id="broadcast-delay-apply" class="delay-btn" onclick="applyBroadcastDelay()">Apply</button>
+                <span id="broadcast-delay-badge" class="delay-badge">⏱ Live</span>
             </div>
             <span id="track-status-banner" class="track-status-banner" style="display: none;"></span>
             <div id="fia-msg" class="track-status-banner" style="display: none;"></div>
@@ -62,7 +62,7 @@
         </thead>
         <tbody id="leaderboard-body">
             <tr>
-                <td colspan="7" style="text-align:center; color:#888;">Esperando datos de la sesión...</td>
+                <td colspan="7" style="text-align:center; color:#888;">Waiting for session data...</td>
             </tr>
         </tbody>
     </table>
@@ -70,12 +70,12 @@
     <div class="radios-section">
         <div class="button-view-radios">
             <div class="text-section-radios">
-                <h2 class="radios-title">Radios de Equipo</h2>
-                <h3 class="text-view-radios" id="text-view-radios">MOSTRAR RADIOS</h3>
+                <h2 class="radios-title">Team Radio</h2>
+                <h3 class="text-view-radios" id="text-view-radios">SHOW TEAM RADIO</h3>
             </div>
             <div class="slide-radios">
                 <div id="radios-container" class="radios-container">
-                    <div class="no-radios">Esperando transmisiones de radio...</div>
+                    <div class="no-radios">Waiting for team radio...</div>
                 </div>
             </div>
         </div>

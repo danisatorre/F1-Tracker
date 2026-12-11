@@ -141,6 +141,80 @@ Upon initialization, the server will display its routing manifest and initiate F
 
 ---
 
+## Web Interface
+
+F1-Tracker ships with a browser frontend (`views/` + `public/`) built on top of the REST API. It renders a live leaderboard that adapts to the session type, race control messages and track status, team radio playback, and the driver roster for the current meeting.
+
+The website and the API run in the same Node process (`app.js`). The browser only talks to the website origin: every `/api` request is forwarded to the API, so no CORS setup or hardcoded API URL is needed on the frontend.
+
+### Requirements
+- Node.js v18 or newer and the project dependencies installed (`npm install`).
+- The REST API running. `npm start` / `npm run dev` start it automatically alongside the website; if it is unreachable, the website answers `/api` requests with `502 Bad Gateway`.
+- Internet access: the API streams data from `livetiming.formula1.com`, and the frontend loads jQuery and jQuery Modal from `cdnjs.cloudflare.com`.
+- An active F1 session for live data. Outside a session, the views stay on their waiting state.
+
+### Getting Started
+
+1. Install the dependencies:
+   ```bash
+   npm install
+   ```
+2. (Optional) Create a `.env` file from the template to change the default ports:
+   ```bash
+   cp .env.example .env
+   ```
+3. Start the API and the website together:
+   ```bash
+   # Standard execution
+   npm start
+
+   # Development mode with automatic live reloading
+   npm run dev
+   ```
+4. Open the website at `http://localhost:8080/` or the address shown in the console. The console confirms the address:
+   ```text
+   [App] F1-Tracker website running at http://localhost:8080/
+   ```
+
+### Configuration
+
+Settings are read from environment variables or from a `.env` file in the project root.
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `API_PORT` | `3000` | Port the REST API listens on. The website forwards its `/api` requests to this port. |
+| `WEB_PORT` | `8080` | Port the website listens on. |
+| `BASE_PATH` | *(empty)* | Publishes the website under a subdirectory (e.g. `BASE_PATH=/F1-Tracker` → `http://localhost:8080/F1-Tracker/`). Requests outside the prefix are redirected to the home page. |
+
+### Screenshots
+
+#### Live Leaderboard (Race & Sprint)
+Live classification with position changes against the grid, team, gap to the leader or to the car ahead (selectable), last and best lap, current tyre and pit stops, plus the lap counter. A broadcast delay input holds the data back to stay in sync with the TV feed.
+
+![Live Leaderboard (Race & Sprint)](docs/screenshots/live-leaderboard-race.png)
+
+#### Live Leaderboard (Practice & Qualifying)
+Timing-focused layout of the same table, showing sector 1, 2 and 3 times and the best lap instead of race intervals.
+
+![Live Leaderboard (Practice & Qualifying)](docs/screenshots/live-leaderboard-practice-qualifying.png)
+
+#### Track Status & Race Control
+Banner with the current track status (yellow, red and chequered flags, Safety Car, VSC) and the latest FIA race control message, next to the API connection status badge.
+
+![Track Status & Race Control](docs/screenshots/track-status-race-control.png)
+
+#### Team Radio
+Collapsible panel listing the latest team radio captures with driver and team, with an in-page audio player and progress bar.
+
+![Team Radio](docs/screenshots/team-radio.png)
+
+#### Drivers
+Separate `/drivers` page with a card for every driver of the current meeting (headshot, name, acronym, racing number and team logo in the team colour). Clicking a driver name in the leaderboard opens this page scrolled to that driver's card.
+
+![Drivers](docs/screenshots/drivers.png)
+
+---
+
 ## Quick Usage Examples (cURL & JSON)
 
 ### 1. Fetch Dedicated Driver Standings (`/api/standings`)

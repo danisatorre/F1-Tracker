@@ -104,7 +104,7 @@ function applyBroadcastDelay() {
     raceControlQueue.length = 0;
 
     if (badge) {
-        badge.textContent = broadcastDelayMs > 0 ? `⏱ ${clamped}s` : '⏱ En directo';
+        badge.textContent = broadcastDelayMs > 0 ? `⏱ ${clamped}s` : '⏱ Live';
         badge.classList.toggle('delay-active', broadcastDelayMs > 0);
     }
 
@@ -142,7 +142,7 @@ function renderLeaderboard(data) {
     if (typeSession === 'Race' || typeSession === 'Sprint') {
         lapsHtml.innerHTML = `
             <h2 class="h2NumLaps">
-                <span class="numLapsText">Vuelta</span>
+                <span class="numLapsText">Lap</span>
                 <a id="currentLap">${data.LapCount.CurrentLap}</a>
                 <a class="lapSeparator">/</a>
                 <a id="totalLaps">${data.LapCount.TotalLaps}</a>
@@ -158,12 +158,12 @@ function renderLeaderboard(data) {
         trTable.innerHTML = `
             <tr>
                 <th>Pos</th>
-                <th>Piloto</th>
-                <th>Equipo</th>
-                <th>Diferencia</th>
-                <th>Última Vuelta</th>
-                <th>Mejor Vuelta</th>
-                <th>Neumático</th>
+                <th>Driver</th>
+                <th>Team</th>
+                <th>Gap</th>
+                <th>Last Lap</th>
+                <th>Best Lap</th>
+                <th>Tyre</th>
                 <th>Pit</th>
             </tr>
         `
@@ -171,14 +171,14 @@ function renderLeaderboard(data) {
         trTable.innerHTML = `
             <tr>
                 <th>Pos</th>
-                <th>Piloto</th>
-                <th>Equipo</th>
-                <th>Diferencia</th>
+                <th>Driver</th>
+                <th>Team</th>
+                <th>Gap</th>
                 <th>Sector 1</th>
                 <th>Sector 2</th>
                 <th>Sector 3</th>
-                <th>Mejor Vuelta</th>
-                <th>Neumático</th>
+                <th>Best Lap</th>
+                <th>Tyre</th>
                 <th>Pit</th>
             </tr>
         `
@@ -186,7 +186,7 @@ function renderLeaderboard(data) {
 
     // Validar si existen pilotos en la sesión
     if (!data || !data.Leaderboard || data.Leaderboard.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#888;">No hay coches en pista o la sesión no ha iniciado.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#888;">No cars on track or the session has not started.</td></tr>`;
         return;
     }
 
@@ -230,7 +230,7 @@ function renderLeaderboard(data) {
             : [];
         const currentStint = stintsArray.length > 0 ? stintsArray[stintsArray.length - 1] : null;
         compound = currentStint?.Compound || 'N/A';
-        tyreLaps = currentStint ? `(${currentStint.TotalLaps || 0} v)` : '';
+        tyreLaps = currentStint ? `(${currentStint.TotalLaps || 0} L)` : '';
         if (typeSession === 'Race' || typeSession === 'Sprint') {
             // An empty Value must end as '-': falling back to the raw object printed "[object Object]"
             if (valueGap === 'leader') {
@@ -240,7 +240,7 @@ function renderLeaderboard(data) {
             }
         } else if (typeSession === 'Qualifying' || typeSession === 'Practice') {
             if (String(driver.Position) === '1') {
-                gap = 'Líder';
+                gap = 'Leader';
             } else {
                 let foundGap = '';
                 const statsArray = driver.Stats ? (Array.isArray(driver.Stats) ? driver.Stats : Object.values(driver.Stats)) : [];
@@ -382,7 +382,7 @@ function renderLeaderboard(data) {
         }
 
         // Gestionar el gap
-        if (position === "1") { gap = 'Líder' };
+        if (position === "1") { gap = 'Leader' };
         // console.log(gap);
         // console.log(pruebaGap);
         // Gestionar el gap para clasificacion y practica
@@ -453,7 +453,7 @@ function renderLeaderboard(data) {
                     <span class="tyre-badge tyre-${compound}">${compound}</span>
                     <small style="color:#aaa;">${tyreLaps}</small>
                     </td>
-                    <td>${driver.InPit ? '🛑 EN BOX' : (driver.NumberOfPitStops || 0)}</td>
+                    <td>${driver.InPit ? '🛑 IN PIT' : (driver.NumberOfPitStops || 0)}</td>
                 </tr>
             `;
             }
@@ -477,7 +477,7 @@ function renderLeaderboard(data) {
                     <span class="tyre-badge tyre-${compound}">${compound}</span>
                     <small style="color:#aaa;">${tyreLaps}</small>
                     </td>
-                    <td>${driver.InPit ? '🛑 EN BOX' : ' - '}</td>
+                    <td>${driver.InPit ? '🛑 IN PIT' : ' - '}</td>
                 </tr>
             `;
             }
@@ -496,14 +496,14 @@ async function checkStatus() {
         const res = await fetchWithTimeout(`${API_URL}/status`);
         const status = await res.json();
         if (status.isConnected) {
-            statusBadge.textContent = 'EN VIVO';
+            statusBadge.textContent = 'LIVE';
             statusBadge.classList.add('online');
         } else {
-            statusBadge.textContent = 'DESCONECTADO';
+            statusBadge.textContent = 'DISCONNECTED';
             statusBadge.classList.remove('online');
         }
     } catch {
-        statusBadge.textContent = 'API CAÍDA';
+        statusBadge.textContent = 'API DOWN';
         statusBadge.classList.remove('online');
     }
 }
@@ -615,7 +615,7 @@ function renderTeamRadios(captures) {
     if (!container) return;
 
     if (!captures || captures.length === 0) {
-        container.innerHTML = '<div class="no-radios">No hay transmisiones de radio disponibles en este momento.</div>';
+        container.innerHTML = '<div class="no-radios">No team radio available at the moment.</div>';
         lastRadiosData = '[]';
         return;
     }
@@ -648,12 +648,12 @@ function renderTeamRadios(captures) {
         const hasAudioClass = (activeRadioPath === path && activeAudio) ? 'has-audio' : '';
         const cardPlayingClass = isPlaying ? 'is-playing' : '';
         const btnPlayingClass = isPlaying ? 'playing' : '';
-        const btnLabel = isPlaying ? '⏸ Pausar' : '▶ Reproducir';
+        const btnLabel = isPlaying ? '⏸ Pause' : '▶ Play';
 
         const teamColor = capture.TeamColour ? `#${capture.TeamColour}` : '#e10600';
         const teamLogo = getTeamLogo(capture.TeamName);
         const timeFormatted = formatRadioTime(capture.Utc);
-        const driverName = capture.BroadcastName || capture.Tla || `Piloto #${capture.RacingNumber || '?'}`;
+        const driverName = capture.BroadcastName || capture.Tla || `Driver #${capture.RacingNumber || '?'}`;
         const racingNum = capture.RacingNumber ? `#${capture.RacingNumber}` : '';
 
         const initialPct = (isPlaying && activeAudio && activeAudio.duration)
@@ -677,7 +677,7 @@ function renderTeamRadios(captures) {
                 <div class="radio-card-body">
                     <div class="radio-team-block">
                         ${teamLogo ? `<img class="radio-team-logo" src="${teamLogo}" alt="">` : ''}
-                        <span>${capture.TeamName || 'Equipo F1'}</span>
+                        <span>${capture.TeamName || 'F1 Team'}</span>
                     </div>
                     <button class="radio-play-btn ${btnPlayingClass}" data-path="${path}" onclick="toggleRadioPlayback('${path}')">
                         ${btnLabel}
@@ -849,10 +849,10 @@ function updateRadioUI(path, isPlaying) {
     if (btn) {
         if (isPlaying) {
             btn.classList.add('playing');
-            btn.innerHTML = '⏸ Pausar';
+            btn.innerHTML = '⏸ Pause';
         } else {
             btn.classList.remove('playing');
-            btn.innerHTML = '▶ Reproducir';
+            btn.innerHTML = '▶ Play';
         }
     }
 }
@@ -1160,7 +1160,7 @@ function updateTrackStatus(messages, trackStatus) {
         if (activeSC === 'ending') {
             currentStatus = {
                 type: 'sc-ending',
-                label: `<img class="car_img" src="${carImg}">SAFETY CAR ENTRANDO EN BOX`,
+                label: `<img class="car_img" src="${carImg}">SAFETY CAR IN THIS LAP`,
                 class: 'status-sc'
             };
         } else {
@@ -1174,7 +1174,7 @@ function updateTrackStatus(messages, trackStatus) {
         if (activeVSC === 'ending') {
             currentStatus = {
                 type: 'vsc-ending',
-                label: `<img class="car_img" src="${carImg}">VSC TERMINANDO`,
+                label: `<img class="car_img" src="${carImg}">VSC ENDING`,
                 class: 'status-vsc'
             };
         } else {
@@ -1187,7 +1187,7 @@ function updateTrackStatus(messages, trackStatus) {
     } else if (activeRed) {
         currentStatus = {
             type: 'red',
-            label: 'BANDERA ROJA - SESIÓN DETENIDA',
+            label: 'RED FLAG - SESSION STOPPED',
             class: 'status-red'
         };
     }
@@ -1198,7 +1198,7 @@ function updateTrackStatus(messages, trackStatus) {
         if (activeChequered) {
             currentStatus = {
                 type: 'chequered',
-                label: 'BANDERA A CUADROS',
+                label: 'CHEQUERED FLAG',
                 class: 'status-chequered'
             };
 
@@ -1206,21 +1206,21 @@ function updateTrackStatus(messages, trackStatus) {
             const lastYellow = Array.from(activeYellow.values()).pop();
 
             const sectorText = lastYellow.sector
-                ? ` EN SECTOR ${lastYellow.sector}`
+                ? ` IN SECTOR ${lastYellow.sector}`
                 : '';
 
             currentStatus = {
                 type: 'yellow',
                 label: lastYellow.flag === 'DOUBLE YELLOW'
-                    ? `DOBLE BANDERA AMARILLA${sectorText}`
-                    : `BANDERA AMARILLA${sectorText}`,
+                    ? `DOUBLE YELLOW FLAG${sectorText}`
+                    : `YELLOW FLAG${sectorText}`,
                 class: 'status-yellow'
             };
 
         } else if (activeGreen) {
             currentStatus = {
                 type: 'green',
-                label: 'PISTA LIBRE / BANDERA VERDE',
+                label: 'TRACK CLEAR / GREEN FLAG',
                 class: 'status-green'
             };
         }
@@ -1282,9 +1282,9 @@ function showRadios() {
         countClicksViewRadios++;
         // console.log(countClicksViewRadios);
         if (countClicksViewRadios % 2 === 0) {
-            textViewRadios.innerHTML = `<a>MOSTRAR RADIOS</a>`;
+            textViewRadios.innerHTML = `<a>SHOW TEAM RADIO</a>`;
         } else {
-            textViewRadios.innerHTML = `<a>OCULTAR RADIOS</a>`;
+            textViewRadios.innerHTML = `<a>HIDE TEAM RADIO</a>`;
         }
     });
 }
@@ -1334,27 +1334,27 @@ function renderWeather(data) {
 
     airTempHtml = `
         <div class="wbox airTemp">
-            <a>Temperatura: ${airTemp}º</a>
+            <a>Air Temp: ${airTemp}º</a>
         </div>
     `;
     humidityHtml = `
         <div class="wbox humidity">
-            <a>Humedad: ${humidity}</a>
+            <a>Humidity: ${humidity}</a>
         </div>
     `;
     trackTempHtml = `
         <div class="wbox trackTemp">
-            <a>Temperatura en pista: ${trackTemp}º</a>
+            <a>Track Temp: ${trackTemp}º</a>
         </div>
     `;
     windDirectionHtml = `
         <div class="wbox winDirection">
-            <a>Dirección del viento: ${windDirection}</a>
+            <a>Wind Direction: ${windDirection}</a>
         </div>
     `;
     windSpeedHtml = `
         <div class="wbox windSpeed">
-            <a>Velocidad del viento: ${windSpeed}km/h</a>
+            <a>Wind Speed: ${windSpeed}km/h</a>
         </div>
     `;
 
